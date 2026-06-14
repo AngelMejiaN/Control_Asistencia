@@ -3,6 +3,14 @@ import sys
 import logging
 from src.telegram_bot import AttendanceBot
 
+# La consola de Windows usa cp1252 y no puede imprimir emojis; forzamos UTF-8
+# para que el StreamHandler no lance UnicodeEncodeError en cada log con emoji.
+try:
+    sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
+except (AttributeError, ValueError):
+    pass
+
 # --- CONFIGURACIÓN DE LOGS (OPCIÓN 4) ---
 # Esto creará un archivo 'bot_history.log' que guardará todo lo que pase
 logging.basicConfig(

@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, date
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
 from telebot.apihelper import ApiTelegramException
 
-from io import BytesIO
 from .config import Config
 from .data_manager import DataManager
 from . import report_generator
@@ -378,16 +377,19 @@ class AttendanceBot:
 
         # NAVEGACIÓN
         if data == "ir_inicio":
+            self.sessions[cid]['rep_en_rango'] = False
             try: self.bot.delete_message(cid, mid)
             except: pass
             self.mostrar_menu_principal(cid)
 
         elif data == "ir_inicio_limpio":
+            self.sessions[cid]['rep_en_rango'] = False
             try: self.bot.delete_message(cid, mid)
             except: pass
             self.mostrar_menu_principal(cid)
-        
+
         elif data == "menu_reportes":
+            self.sessions[cid]['rep_en_rango'] = False
             self.mostrar_sub_reportes(cid, mid)
 
         elif data == "menu_sel_fecha":
@@ -411,13 +413,12 @@ class AttendanceBot:
             _, year, month, day = data.split('_')
             elegida = date(int(year), int(month), int(day))
             sesion = self.sessions[cid]
-            if 'rep_alcance' in sesion and sesion.get('rep_fecha_inicio') is None \
-                    and 'rep_fecha_fin' in sesion:
+            if sesion.get('rep_en_rango') and sesion.get('rep_fecha_inicio') is None:
                 sesion['rep_fecha_inicio'] = elegida
                 markup = CalendarHelper.create_calendar(elegida.year, elegida.month)
                 self.bot.edit_message_text("📆 **Fecha de FIN:**", cid, mid,
                                            reply_markup=markup, parse_mode="Markdown")
-            elif 'rep_alcance' in sesion and sesion.get('rep_fecha_inicio') is not None \
+            elif sesion.get('rep_en_rango') and sesion.get('rep_fecha_inicio') is not None \
                     and sesion.get('rep_fecha_fin') is None:
                 inicio = sesion['rep_fecha_inicio']
                 fin = elegida
@@ -425,6 +426,7 @@ class AttendanceBot:
                     inicio, fin = fin, inicio
                 sesion['rep_fecha_inicio'] = inicio
                 sesion['rep_fecha_fin'] = fin
+                sesion['rep_en_rango'] = False
                 markup = InlineKeyboardMarkup(row_width=1)
                 markup.add(InlineKeyboardButton("✅ Generar", callback_data="rep_confirmar_rango"))
                 markup.add(InlineKeyboardButton("🔙 Volver", callback_data="menu_reportes"))
@@ -467,6 +469,7 @@ class AttendanceBot:
         elif data == "repper_rango":
             self.sessions[cid]['rep_fecha_inicio'] = None
             self.sessions[cid]['rep_fecha_fin'] = None
+            self.sessions[cid]['rep_en_rango'] = True
             markup = CalendarHelper.create_calendar()
             self.bot.edit_message_text("📆 **Fecha de INICIO:**", cid, mid,
                                        reply_markup=markup, parse_mode="Markdown")

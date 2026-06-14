@@ -212,27 +212,6 @@ class DataManager:
         """
         return self._ejecutar_consulta(fecha_obj, fecha_obj, sede)
 
-    def obtener_datos_periodo(self, tipo_periodo, fecha_referencia, sede="San Eugenio"):
-        """
-        Obtiene datos de asistencia para un periodo (mes o semana).
-
-        Args:
-            tipo_periodo: 'mes' o 'semana'
-            fecha_referencia: Fecha de referencia para calcular el periodo
-            sede: Sede a consultar (default: "San Eugenio")
-
-        Returns:
-            DataFrame con los datos de asistencia del periodo
-        """
-        fecha_fin = fecha_referencia
-        if tipo_periodo == 'mes':
-            fecha_inicio = fecha_referencia.replace(day=1)
-        elif tipo_periodo == 'semana':
-            fecha_inicio = fecha_referencia - timedelta(days=fecha_referencia.weekday())
-        else:
-            return pd.DataFrame()
-        return self._ejecutar_consulta(fecha_inicio.date(), fecha_fin.date(), sede)
-
     def obtener_datos_periodo_rango(self, fecha_inicio, fecha_fin, sede="San Eugenio"):
         """Obtiene datos de asistencia para un rango de fechas arbitrario.
 

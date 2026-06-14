@@ -71,7 +71,6 @@ class AttendanceBot:
     def __init__(self):
         self.bot = telebot.TeleBot(Config.TOKEN)
         self.data_manager = DataManager()
-        self.stats = None  # TODO: migrar a funciones de módulo en stats_engine
         self.sessions = {}
         self._register_handlers()
 

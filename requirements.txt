@@ -16,3 +16,6 @@ python-dateutil>=2.8.0
 
 # Compilación (solo para generar ejecutable)
 pyinstaller>=6.0.0
+
+# Testing
+pytest>=8.0.0

@@ -1,8 +1,17 @@
 import os
-import urllib.parse 
+import urllib.parse
+from datetime import time
 from dotenv import load_dotenv
 
 load_dotenv('credenciales.env')
+
+# --- REGLAS DE NEGOCIO (HORARIOS DE ASISTENCIA) ---
+HORA_ENTRADA = time(9, 0)          # hora oficial de ingreso
+TOLERANCIA_MIN = 10                # tolerancia: hasta 09:10 no es tardanza
+HORA_SALIDA_LV = time(18, 0)       # salida Lunes-Viernes
+HORA_SALIDA_SAB = time(13, 0)      # salida Sábado
+DIAS_LABORABLES = [0, 1, 2, 3, 4, 5]   # Lunes(0) a Sábado(5) — date.weekday()
+CODIGOS_NO_LABORABLES = ['V', 'DS']    # vacaciones / descanso: no cuentan como esperado
 
 class Config:
     TOKEN = os.getenv("TELEGRAM_TOKEN")

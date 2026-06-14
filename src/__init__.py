@@ -1,1 +1,1 @@
-from .telegram_bot import AttendanceBot
+# El paquete src se importa explícitamente según sea necesario.

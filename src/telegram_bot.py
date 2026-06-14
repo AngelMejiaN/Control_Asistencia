@@ -7,7 +7,9 @@ from telebot.apihelper import ApiTelegramException
 
 from .config import Config
 from .data_manager import DataManager
-from .stats_engine import StatsEngine
+# TODO(T2-T8): StatsEngine fue reemplazado por funciones de módulo en stats_engine.
+# Las llamadas a self.stats.calcular_faltas_y_salidas deben migrarse a calcular_metricas.
+import src.stats_engine as _stats_engine
 
 # Logger del bot
 logger = logging.getLogger("BotInterface")
@@ -69,7 +71,7 @@ class AttendanceBot:
     def __init__(self):
         self.bot = telebot.TeleBot(Config.TOKEN)
         self.data_manager = DataManager()
-        self.stats = StatsEngine()
+        self.stats = None  # TODO: migrar a funciones de módulo en stats_engine
         self.sessions = {}
         self._register_handlers()
 

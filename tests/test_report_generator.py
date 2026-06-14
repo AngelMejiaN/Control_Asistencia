@@ -4,7 +4,7 @@ from datetime import date
 import pandas as pd
 from openpyxl import load_workbook
 
-from src.report_generator import generar_reporte_sede
+from src.report_generator import generar_reporte_sede, generar_consolidado
 
 
 def _resumen():
@@ -44,3 +44,26 @@ def test_generar_reporte_sede_resumen_tiene_datos():
     plano = [str(c) for fila in contenido for c in fila if c is not None]
     assert any("Ana Perez" in c for c in plano)
     assert any("Callao" in c for c in plano)
+
+
+def test_generar_consolidado_dos_hojas_y_una_fila_por_sede():
+    metricas = {
+        "Callao": _resumen(),
+        "Lima": _resumen(),
+    }
+    buf = generar_consolidado(metricas, date(2026, 6, 8), date(2026, 6, 12))
+    wb = load_workbook(buf)
+    assert wb.sheetnames == ["Consolidado", "Resumen por empleado"]
+    filas = [f for f in wb["Consolidado"].iter_rows(values_only=True) if any(f)]
+    plano = [str(c) for fila in filas for c in fila if c is not None]
+    assert any("Callao" in c for c in plano)
+    assert any("Lima" in c for c in plano)
+
+
+def test_generar_consolidado_resumen_por_empleado_lleva_columna_sede():
+    metricas = {"Callao": _resumen()}
+    buf = generar_consolidado(metricas, date(2026, 6, 8), date(2026, 6, 12))
+    wb = load_workbook(buf)
+    plano = [str(c) for fila in wb["Resumen por empleado"].iter_rows(values_only=True)
+             for c in fila if c is not None]
+    assert any("Sede" in c for c in plano)

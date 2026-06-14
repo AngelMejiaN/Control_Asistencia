@@ -170,3 +170,18 @@ def test_construir_detalle_columnas_y_filas():
     assert "Tardanza" in lun["Estado"]
     mar = res.iloc[1]
     assert mar["Estado"] == "Falta"
+
+
+def test_calcular_metricas_df_sin_columna_fecha_dt_no_crashea():
+    # DataFrame no vacío pero sin la columna fecha_dt (SP devolvió esquema inesperado).
+    df = pd.DataFrame([{"nombre": "Ana", "ingreso": "09:00:00", "salida": "18:00:00"}])
+    res = calcular_metricas(df, date(2026, 6, 8), date(2026, 6, 12), hoy=date(2026, 6, 30))
+    assert list(res.columns) == COLUMNAS_METRICAS
+    assert res.empty
+
+
+def test_construir_detalle_df_sin_columna_fecha_dt_no_crashea():
+    df = pd.DataFrame([{"nombre": "Ana", "ingreso": "09:00:00", "salida": "18:00:00"}])
+    res = construir_detalle(df, date(2026, 6, 8), date(2026, 6, 12), hoy=date(2026, 6, 30))
+    assert list(res.columns) == COLUMNAS_DETALLE
+    assert res.empty

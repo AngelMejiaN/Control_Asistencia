@@ -12,6 +12,9 @@ from .config import HORA_ENTRADA, TOLERANCIA_MIN, CODIGOS_NO_LABORABLES, DIAS_LA
 # Valores que indican ausencia (no una hora de marcación real).
 _CODIGOS_FALTA = ("FALTA", "XMARCAR", "NAN", "NONE", "")
 
+# Columnas mínimas que debe traer el DataFrame de marcaciones para procesarlo.
+_COLUMNAS_REQUERIDAS = ("nombre", "ingreso", "salida", "fecha_dt")
+
 # Hora límite de tolerancia (09:10): después de esto es tardanza.
 # Se calcula con timedelta para no romper si los minutos superan 59.
 _TOPE_TARDANZA = (datetime.combine(datetime.min, HORA_ENTRADA) + timedelta(minutes=TOLERANCIA_MIN)).time()
@@ -111,7 +114,7 @@ def calcular_metricas(df, fecha_inicio, fecha_fin, hoy=None):
     from datetime import date as _date
     if hoy is None:
         hoy = _date.today()
-    if df is None or df.empty:
+    if df is None or df.empty or any(c not in df.columns for c in _COLUMNAS_REQUERIDAS):
         return pd.DataFrame(columns=COLUMNAS_METRICAS)
 
     empleados = sorted(df["nombre"].dropna().unique())
@@ -175,7 +178,7 @@ def construir_detalle(df, fecha_inicio, fecha_fin, hoy=None):
     from datetime import date as _date
     if hoy is None:
         hoy = _date.today()
-    if df is None or df.empty:
+    if df is None or df.empty or any(c not in df.columns for c in _COLUMNAS_REQUERIDAS):
         return pd.DataFrame(columns=COLUMNAS_DETALLE)
 
     empleados = sorted(df["nombre"].dropna().unique())

@@ -13,7 +13,8 @@ from .config import HORA_ENTRADA, TOLERANCIA_MIN, CODIGOS_NO_LABORABLES, DIAS_LA
 _CODIGOS_FALTA = ("FALTA", "XMARCAR", "NAN", "NONE", "")
 
 # Hora límite de tolerancia (09:10): después de esto es tardanza.
-_TOPE_TARDANZA = time(HORA_ENTRADA.hour, HORA_ENTRADA.minute + TOLERANCIA_MIN)
+# Se calcula con timedelta para no romper si los minutos superan 59.
+_TOPE_TARDANZA = (datetime.combine(datetime.min, HORA_ENTRADA) + timedelta(minutes=TOLERANCIA_MIN)).time()
 
 COLUMNAS_METRICAS = [
     "Empleado", "Dias Esperados", "Dias Asistidos", "Faltas",

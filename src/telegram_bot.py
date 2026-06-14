@@ -551,83 +551,71 @@ class AttendanceBot:
 
         self.mostrar_menu_continuar(cid)
 
-    def _mostrar_filtro_reporte(self, cid, mid):
-        periodo = self.sessions[cid].get('periodo', 'mes')
-        markup = InlineKeyboardMarkup()
-        markup.add(InlineKeyboardButton("👤 Por Empleado", callback_data="filtro_empleado"))
-        markup.add(InlineKeyboardButton("👥 Todos", callback_data="filtro_todos"))
-        markup.add(InlineKeyboardButton("🔙 Volver", callback_data="menu_reportes"))
+    def _nota_hoy_si_aplica(self, fecha_inicio, fecha_fin):
+        hoy = datetime.now().date()
+        if fecha_inicio <= hoy <= fecha_fin:
+            return f"No incluye {hoy.strftime('%d/%m/%Y')} (jornada en curso)"
+        return None
+
+    def _generar_y_enviar_reporte(self, cid):
+        """Punto de entrada único: decide sede vs consolidado y envía el XLSX."""
+        alcance = self.sessions[cid].get('rep_alcance', 'sede')
+        inicio = self.sessions[cid].get('rep_fecha_inicio')
+        fin = self.sessions[cid].get('rep_fecha_fin')
+
+        if inicio is None or fin is None:
+            self.bot.send_message(cid, "⚠️ No se definió el periodo. Intente de nuevo.")
+            self.mostrar_menu_continuar(cid)
+            return
+
+        self.bot.send_chat_action(cid, 'upload_document')
+        self.bot.send_message(cid, "⏳ Generando reporte… esto puede tardar unos segundos.")
+
         try:
-            self.bot.edit_message_text(f"Reporte: {periodo.upper()}", cid, mid, reply_markup=markup)
-        except ApiTelegramException: pass
+            if alcance == "consolidado":
+                self._enviar_reporte_consolidado(cid, inicio, fin)
+            else:
+                self._enviar_reporte_sede(cid, inicio, fin)
+        except Exception as e:
+            logger.error(f"❌ Error generando reporte: {e}", exc_info=True)
+            self.bot.send_message(cid, "❌ Ocurrió un error generando el reporte. Intente más tarde.")
 
-    def _mostrar_lista_empleados(self, cid, mid):
-        """
-        Muestra la lista de empleados para seleccionar.
-
-        Args:
-            cid: Chat ID
-            mid: Message ID
-        """
-        sede = self.sessions[cid].get('sede', 'San Eugenio')
-        lista = self.data_manager.obtener_lista_empleados(sede)
-        markup = InlineKeyboardMarkup(row_width=2)
-        botones = [InlineKeyboardButton(emp, callback_data=f"calc_{emp}") for emp in lista]
-        markup.add(*botones)
-        markup.add(InlineKeyboardButton("🔙 Cancelar", callback_data="menu_reportes"))
-        try:
-            self.bot.edit_message_text("Seleccione empleado:", cid, mid, reply_markup=markup)
-        except ApiTelegramException: pass
-
-    def _generar_reporte_todos(self, cid):
-        """
-        Genera reporte de todos los empleados.
-
-        Args:
-            cid: Chat ID
-        """
-        periodo = self.sessions[cid].get('periodo', 'mes')
-        sede = self.sessions[cid].get('sede', 'San Eugenio')
-        hoy_dt = datetime.now()
-        fecha_ref = datetime(hoy_dt.year, hoy_dt.month, hoy_dt.day)
-
-        df = self.data_manager.obtener_datos_periodo(periodo, fecha_ref, sede)
-        stats = self.stats.calcular_faltas_y_salidas(df)
-        
-        if stats.empty:
-            self.bot.send_message(cid, "No hay datos.")
-        else:
-            msj = f"📊 **Reporte {periodo.upper()}**\n\n"
-            for _, row in stats.iterrows():
-                msj += f"`{row['Nombre'][:12]} | F:{row['Faltas']} | SS:{row['Sin Salida']}`\n"
-            self.bot.send_message(cid, msj, parse_mode="Markdown")
-        
         self.mostrar_menu_continuar(cid)
 
-    def _generar_reporte_individual(self, cid, nombre):
-        """
-        Genera reporte individual para un empleado específico.
-
-        Args:
-            cid: Chat ID
-            nombre: Nombre del empleado
-        """
-        periodo = self.sessions[cid].get('periodo', 'mes')
+    def _enviar_reporte_sede(self, cid, inicio, fin):
         sede = self.sessions[cid].get('sede', 'San Eugenio')
-        hoy_dt = datetime.now()
-        fecha_ref = datetime(hoy_dt.year, hoy_dt.month, hoy_dt.day)
+        df = self.data_manager.obtener_datos_periodo_rango(inicio, fin, sede)
+        if df is None or df.empty:
+            self.bot.send_message(cid, f"ℹ️ No hay datos de **{sede}** en ese periodo.",
+                                  parse_mode="Markdown")
+            return
+        nota = self._nota_hoy_si_aplica(inicio, fin)
+        resumen = stats_engine.calcular_metricas(df, inicio, fin)
+        detalle = stats_engine.construir_detalle(df, inicio, fin)
+        buf = report_generator.generar_reporte_sede(resumen, detalle, sede, inicio, fin, nota)
+        nombre = f"Reporte_{sede.replace(' ', '')}_{inicio.strftime('%d%m%y')}-{fin.strftime('%d%m%y')}.xlsx"
+        buf.name = nombre
+        self.bot.send_document(cid, buf, visible_file_name=nombre,
+                               caption=f"📊 {sede} — {inicio.strftime('%d/%m')} al {fin.strftime('%d/%m')}")
 
-        df = self.data_manager.obtener_datos_periodo(periodo, fecha_ref, sede)
-        stats = self.stats.calcular_faltas_y_salidas(df, empleado=nombre)
-        
-        if not stats.empty:
-            row = stats.iloc[0]
-            msj = f"👤 **{row['Nombre']}**\nFaltas: {row['Faltas']}\nSin Salida: {row['Sin Salida']}"
-            self.bot.send_message(cid, msj, parse_mode="Markdown")
-        else:
-             self.bot.send_message(cid, f"No hay datos para {nombre} en este periodo.")
-
-        self.mostrar_menu_continuar(cid)
+    def _enviar_reporte_consolidado(self, cid, inicio, fin):
+        metricas = {}
+        fallidas = []
+        for sede in SEDES_DISPONIBLES:
+            try:
+                df = self.data_manager.obtener_datos_periodo_rango(inicio, fin, sede)
+                metricas[sede] = stats_engine.calcular_metricas(df, inicio, fin)
+            except Exception as e:
+                logger.error(f"Sede '{sede}' falló en consolidado: {e}")
+                fallidas.append(sede)
+        nota = self._nota_hoy_si_aplica(inicio, fin)
+        buf = report_generator.generar_consolidado(metricas, inicio, fin, nota)
+        nombre = f"Reporte_Consolidado_{inicio.strftime('%d%m%y')}-{fin.strftime('%d%m%y')}.xlsx"
+        buf.name = nombre
+        caption = f"🌐 Consolidado — {inicio.strftime('%d/%m')} al {fin.strftime('%d/%m')}"
+        if fallidas:
+            caption += f"\n⚠️ Sin datos: {', '.join(fallidas)}"
+        self.bot.send_document(cid, buf, visible_file_name=nombre, caption=caption)
 
     def run(self):
         logger.info("🤖 Bot Iniciado y Escuchando...")

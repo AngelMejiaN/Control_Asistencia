@@ -233,6 +233,18 @@ class DataManager:
             return pd.DataFrame()
         return self._ejecutar_consulta(fecha_inicio.date(), fecha_fin.date(), sede)
 
+    def obtener_datos_periodo_rango(self, fecha_inicio, fecha_fin, sede="San Eugenio"):
+        """Obtiene datos de asistencia para un rango de fechas arbitrario.
+
+        Args:
+            fecha_inicio: date de inicio
+            fecha_fin: date de fin
+            sede: sede a consultar
+        Returns:
+            DataFrame de marcaciones del periodo.
+        """
+        return self._ejecutar_consulta(fecha_inicio, fecha_fin, sede)
+
     def obtener_lista_empleados(self, sede="San Eugenio"):
         """
         Obtiene lista de empleados únicos para una sede.

@@ -1,0 +1,18 @@
+# Telegram Bot
+pyTelegramBotAPI>=4.14.0
+
+# Base de Datos
+SQLAlchemy>=2.0.0
+pyodbc>=5.0.0
+
+# Procesamiento de Datos
+pandas>=2.0.0
+
+# Configuración
+python-dotenv>=1.0.0
+
+# Utilidades
+python-dateutil>=2.8.0
+
+# Compilación (solo para generar ejecutable)
+pyinstaller>=6.0.0

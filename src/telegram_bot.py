@@ -135,6 +135,9 @@ class AttendanceBot:
 
     def capturar_usuario(self, message):
         if not message.text: return
+        if message.chat.id not in self.sessions:
+            self.mostrar_boton_inicio_obj(message.chat.id)
+            return
         self.sessions[message.chat.id]['user_tmp'] = message.text.strip()
         msg = self.bot.send_message(message.chat.id, "🔑 Ingrese su contraseña:")
         self.bot.register_next_step_handler(msg, self.verificar_credenciales)
@@ -142,7 +145,10 @@ class AttendanceBot:
     def verificar_credenciales(self, message):
         chat_id = message.chat.id
         if not message.text: return
-        
+        if chat_id not in self.sessions or 'user_tmp' not in self.sessions[chat_id]:
+            self.mostrar_boton_inicio_obj(chat_id)
+            return
+
         # --- UX: MOSTRAR QUE ESTÁ "PENSANDO" ---
         self.bot.send_chat_action(chat_id, 'typing') 
         
@@ -291,6 +297,11 @@ class AttendanceBot:
         mid = call.message.message_id
         data = call.data
 
+        try:
+            self.bot.answer_callback_query(call.id)
+        except Exception:
+            pass
+
         if data == "ignore": return
 
         if data == "accion_salir":
@@ -317,6 +328,9 @@ class AttendanceBot:
                 return
 
             sede_seleccionada = data.replace("sede_", "").replace("_", " ")
+            if sede_seleccionada not in SEDES_DISPONIBLES:
+                logger.warning(f"Callback con sede inválida ignorado: '{sede_seleccionada}'")
+                return
             self.sessions[cid]['sede'] = sede_seleccionada
             self.sessions[cid]['last_active'] = datetime.now()
 

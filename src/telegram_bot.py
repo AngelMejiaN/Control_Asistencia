@@ -5,11 +5,11 @@ from datetime import datetime, timedelta, date
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove
 from telebot.apihelper import ApiTelegramException
 
+from io import BytesIO
 from .config import Config
 from .data_manager import DataManager
-# TODO(T2-T8): StatsEngine fue reemplazado por funciones de módulo en stats_engine.
-# Las llamadas a self.stats.calcular_faltas_y_salidas deben migrarse a calcular_metricas.
-import src.stats_engine as _stats_engine
+from . import report_generator
+from . import stats_engine
 
 # Logger del bot
 logger = logging.getLogger("BotInterface")
@@ -273,15 +273,34 @@ class AttendanceBot:
         except ApiTelegramException: pass
 
     def mostrar_sub_reportes(self, chat_id, message_id):
-        markup = InlineKeyboardMarkup(row_width=2)
+        """Primer paso de reportes: elegir alcance (sede actual o consolidado)."""
+        sede = self.sessions[chat_id].get('sede', 'sede actual')
+        markup = InlineKeyboardMarkup(row_width=1)
         markup.add(
-            InlineKeyboardButton("📅 Mes Actual", callback_data="rep_mes"),
-            InlineKeyboardButton("🗓️ Semana Actual", callback_data="rep_semana"),
-            InlineKeyboardButton("🔙 Volver", callback_data="ir_inicio")
+            InlineKeyboardButton(f"🏢 Esta sede ({sede})", callback_data="rep_alcance_sede"),
+            InlineKeyboardButton("🌐 Consolidado (8 sedes)", callback_data="rep_alcance_consolidado"),
+            InlineKeyboardButton("🔙 Volver", callback_data="ir_inicio"),
         )
         try:
-            self.bot.edit_message_text("📊 **Seleccione Período**", chat_id, message_id, reply_markup=markup, parse_mode="Markdown")
-        except ApiTelegramException: pass
+            self.bot.edit_message_text("📊 **¿Qué reporte desea?**", chat_id, message_id,
+                                       reply_markup=markup, parse_mode="Markdown")
+        except ApiTelegramException:
+            pass
+
+    def mostrar_menu_periodo(self, chat_id, message_id):
+        """Segundo paso: elegir el periodo del reporte."""
+        markup = InlineKeyboardMarkup(row_width=1)
+        markup.add(
+            InlineKeyboardButton("📅 Mes actual", callback_data="repper_mes"),
+            InlineKeyboardButton("🗓️ Semana actual", callback_data="repper_semana"),
+            InlineKeyboardButton("📆 Rango personalizado", callback_data="repper_rango"),
+            InlineKeyboardButton("🔙 Volver", callback_data="menu_reportes"),
+        )
+        try:
+            self.bot.edit_message_text("📆 **Seleccione el periodo:**", chat_id, message_id,
+                                       reply_markup=markup, parse_mode="Markdown")
+        except ApiTelegramException:
+            pass
 
     # ---------------------------------------------------------
     # CALLBACKS
@@ -391,36 +410,72 @@ class AttendanceBot:
 
         elif data.startswith("CAL_"):
             _, year, month, day = data.split('_')
-            self.sessions[cid]['fecha_ver'] = date(int(year), int(month), int(day))
-            self.mostrar_sub_marcacion(cid, mid)
+            elegida = date(int(year), int(month), int(day))
+            sesion = self.sessions[cid]
+            if 'rep_alcance' in sesion and sesion.get('rep_fecha_inicio') is None \
+                    and 'rep_fecha_fin' in sesion:
+                sesion['rep_fecha_inicio'] = elegida
+                markup = CalendarHelper.create_calendar(elegida.year, elegida.month)
+                self.bot.edit_message_text("📆 **Fecha de FIN:**", cid, mid,
+                                           reply_markup=markup, parse_mode="Markdown")
+            elif 'rep_alcance' in sesion and sesion.get('rep_fecha_inicio') is not None \
+                    and sesion.get('rep_fecha_fin') is None:
+                inicio = sesion['rep_fecha_inicio']
+                fin = elegida
+                if fin < inicio:
+                    inicio, fin = fin, inicio
+                sesion['rep_fecha_inicio'] = inicio
+                sesion['rep_fecha_fin'] = fin
+                markup = InlineKeyboardMarkup(row_width=1)
+                markup.add(InlineKeyboardButton("✅ Generar", callback_data="rep_confirmar_rango"))
+                markup.add(InlineKeyboardButton("🔙 Volver", callback_data="menu_reportes"))
+                rango_txt = f"{inicio.strftime('%d/%m/%Y')} al {fin.strftime('%d/%m/%Y')}"
+                self.bot.edit_message_text(f"📆 Rango: **{rango_txt}**\n¿Generar reporte?",
+                                           cid, mid, reply_markup=markup, parse_mode="Markdown")
+            else:
+                sesion['fecha_ver'] = elegida
+                self.mostrar_sub_marcacion(cid, mid)
 
         # GENERACIÓN DE DATOS (AQUÍ PONES EL 'TYPING')
         elif data in ["ver_entrada", "ver_salida"]:
             # --- UX: MOSTRAR QUE ESTÁ PENSANDO ---
-            self.bot.send_chat_action(cid, 'typing') 
-            
+            self.bot.send_chat_action(cid, 'typing')
+
             try: self.bot.delete_message(cid, mid)
             except: pass
             self._mostrar_marcaciones(cid, data)
-        
-        elif data in ["rep_mes", "rep_semana"]:
-            self.sessions[cid]['periodo'] = "mes" if data == "rep_mes" else "semana"
-            self._mostrar_filtro_reporte(cid, mid)
-        
-        elif data == "filtro_todos":
-            self.bot.send_chat_action(cid, 'typing') # UX
+
+        elif data == "rep_alcance_sede":
+            self.sessions[cid]['rep_alcance'] = "sede"
+            self.mostrar_menu_periodo(cid, mid)
+
+        elif data == "rep_alcance_consolidado":
+            self.sessions[cid]['rep_alcance'] = "consolidado"
+            self.mostrar_menu_periodo(cid, mid)
+
+        elif data in ("repper_mes", "repper_semana"):
+            hoy = datetime.now().date()
+            if data == "repper_mes":
+                inicio = hoy.replace(day=1)
+            else:
+                inicio = hoy - timedelta(days=hoy.weekday())
+            self.sessions[cid]['rep_fecha_inicio'] = inicio
+            self.sessions[cid]['rep_fecha_fin'] = hoy
             try: self.bot.delete_message(cid, mid)
             except: pass
-            self._generar_reporte_todos(cid)
-            
-        elif data == "filtro_empleado":
-            self._mostrar_lista_empleados(cid, mid)
-            
-        elif data.startswith("calc_"):
-            self.bot.send_chat_action(cid, 'typing') # UX
+            self._generar_y_enviar_reporte(cid)
+
+        elif data == "repper_rango":
+            self.sessions[cid]['rep_fecha_inicio'] = None
+            self.sessions[cid]['rep_fecha_fin'] = None
+            markup = CalendarHelper.create_calendar()
+            self.bot.edit_message_text("📆 **Fecha de INICIO:**", cid, mid,
+                                       reply_markup=markup, parse_mode="Markdown")
+
+        elif data == "rep_confirmar_rango":
             try: self.bot.delete_message(cid, mid)
             except: pass
-            self._generar_reporte_individual(cid, data.split("_")[1])
+            self._generar_y_enviar_reporte(cid)
 
     # ---------------------------------------------------------
     # REPORTES

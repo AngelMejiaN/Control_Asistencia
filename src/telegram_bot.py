@@ -15,14 +15,14 @@ logger = logging.getLogger("BotInterface")
 
 # --- CONSTANTES ---
 SEDES_DISPONIBLES = [
-    "San Eugenio",
-    "Callao",
-    "Lima",
-    "Cañete",
-    "Pisco",
-    "Ica",
-    "Trujillo",
-    "Huancayo"
+    "Villa Central",
+    "Puerto Norte",
+    "San Marcos",
+    "Valle Verde",
+    "Costa Azul",
+    "Monteverde",
+    "Las Lomas",
+    "Ciudad Jardín"
 ]
 
 # --- HELPER CALENDARIO (Sin cambios) ---
@@ -69,7 +69,12 @@ class CalendarHelper:
 class AttendanceBot:
     def __init__(self):
         self.bot = telebot.TeleBot(Config.TOKEN)
-        self.data_manager = DataManager()
+        if Config.DEMO_MODE:
+            from .demo_data_manager import DemoDataManager
+            self.data_manager = DemoDataManager()
+            logger.info("🧪 Bot iniciado en MODO DEMO (datos ficticios, sin SQL Server).")
+        else:
+            self.data_manager = DataManager()
         self.sessions = {}
         self._register_handlers()
 
@@ -128,7 +133,7 @@ class AttendanceBot:
         self.sessions.pop(message.chat.id, None)
         self.sessions[message.chat.id] = {'auth': False}
         markup = ReplyKeyboardRemove()
-        msg = self.bot.send_message(message.chat.id, "🔒 **SISTEMA BSA**\nIngrese su usuario:", parse_mode="Markdown", reply_markup=markup)
+        msg = self.bot.send_message(message.chat.id, "🔒 **SISTEMA Acme Corp**\nIngrese su usuario:", parse_mode="Markdown", reply_markup=markup)
         self.bot.register_next_step_handler(msg, self.capturar_usuario)
 
     def capturar_usuario(self, message):
@@ -491,7 +496,7 @@ class AttendanceBot:
             tipo_data: 'ver_entrada' o 'ver_salida'
         """
         fecha_consulta = self.sessions[cid].get('fecha_ver', datetime.now().date())
-        sede = self.sessions[cid].get('sede', 'San Eugenio')
+        sede = self.sessions[cid].get('sede', 'Villa Central')
         df = self.data_manager.obtener_datos_fecha(fecha_consulta, sede)
         tipo_lbl = "Entrada" if tipo_data == "ver_entrada" else "Salida"
 
@@ -585,7 +590,7 @@ class AttendanceBot:
         self.mostrar_menu_continuar(cid)
 
     def _enviar_reporte_sede(self, cid, inicio, fin):
-        sede = self.sessions[cid].get('sede', 'San Eugenio')
+        sede = self.sessions[cid].get('sede', 'Villa Central')
         df = self.data_manager.obtener_datos_periodo_rango(inicio, fin, sede)
         if df is None or df.empty:
             self.bot.send_message(cid, f"ℹ️ No hay datos de **{sede}** en ese periodo.",

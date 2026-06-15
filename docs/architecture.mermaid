@@ -1,0 +1,22 @@
+flowchart TD
+    U([Usuario en Telegram]) -->|/start, botones| BOT
+
+    subgraph APP[Aplicación Python]
+        MAIN[main.py<br/>loop de reinicio + backoff]
+        BOT[telegram_bot.py<br/>AttendanceBot: handlers, sesiones, UI]
+        DM[data_manager.py<br/>DataManager: consultas SQL]
+        DEMO[demo_data_manager.py<br/>DemoDataManager: datos ficticios]
+        STATS[stats_engine.py<br/>métricas de asistencia]
+        REP[report_generator.py<br/>reportes Excel]
+        CFG[config.py<br/>variables de entorno + reglas]
+    end
+
+    MAIN --> BOT
+    BOT --> CFG
+    BOT -->|DEMO_MODE=false| DM
+    BOT -->|DEMO_MODE=true| DEMO
+    BOT --> STATS
+    BOT --> REP
+    DM -->|SQLAlchemy + SP parametrizados| DB[(SQL Server<br/>AttendanceDB)]
+    REP --> XLSX[/Reporte .xlsx/]
+    XLSX --> U

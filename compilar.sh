@@ -4,7 +4,7 @@
 
 echo "========================================"
 echo "  COMPILADOR BOTZINHO4"
-echo "  Sistema de Asistencia - BSA"
+echo "  Sistema de Asistencia - Acme Corp"
 echo "========================================"
 echo
 
@@ -58,7 +58,7 @@ INSTRUCCIONES DE USO:
 REQUISITOS:
 - SQL Server ODBC Driver instalado
 - Conexión a Internet
-- Acceso a la base de datos BDBusservice
+- Acceso a la base de datos AttendanceDB
 
 SOPORTE:
 Revisar la documentación completa en el repositorio

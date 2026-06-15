@@ -8,6 +8,9 @@ pyodbc>=5.0.0
 # Procesamiento de Datos
 pandas>=2.0.0
 
+# Generación de Excel (.xlsx)
+openpyxl>=3.1.0
+
 # Configuración
 python-dotenv>=1.0.0
 

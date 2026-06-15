@@ -28,9 +28,11 @@ Copy `credenciales.env.example` to `credenciales.env` and fill in:
 
 | Variable | Purpose |
 |---|---|
+| `DEMO_MODE` | `true` runs with in-memory fake data, no DB required |
 | `TELEGRAM_TOKEN` | Bot token from @BotFather |
-| `BOT_USUARIO` / `BOT_PASSWORD` | Bot login credentials |
 | `DB_SERVER` / `DB_NAME` / `DB_USER` / `DB_PASS` | SQL Server connection |
+
+User credentials are validated against the database via the `sp_ValidarUsuario` stored procedure, not via env vars.
 
 `src/config.py` loads these via `python-dotenv` and builds the SQLAlchemy connection string using the `SQL Server` ODBC driver (Windows standard).
 
@@ -51,11 +53,11 @@ main.py                 # Auto-restart loop (max 10 retries, exponential backoff
 
 ## Database
 
-Connects to SQL Server (`BDBusservice`) via three stored procedures:
+Connects to SQL Server (`AttendanceDB`) via three stored procedures:
 
-- `bsapwa_ListarAsistenciaPorFechaSede` — attendance records by sede and date range
-- `bsapwa_ListarxMarcar` — employees who haven't clocked in on a given date
-- `bsapwa_ValidarUsuario` — credential validation
+- `sp_ListarAsistenciaPorFechaSede` — attendance records by sede and date range
+- `sp_ListarxMarcar` — employees who haven't clocked in on a given date
+- `sp_ValidarUsuario` — credential validation
 
 All queries use SQLAlchemy `text()` with named parameters (`:param`) to prevent SQL injection.
 

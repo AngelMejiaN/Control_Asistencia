@@ -4,7 +4,7 @@ REM Genera un ejecutable standalone usando PyInstaller
 
 echo ========================================
 echo   COMPILADOR BOTZINHO4
-echo   Sistema de Asistencia - BSA
+echo   Sistema de Asistencia - Acme Corp
 echo ========================================
 echo.
 
@@ -64,7 +64,7 @@ if exist "dist\Botzinho4.exe" (
         echo REQUISITOS:
         echo - SQL Server ODBC Driver instalado
         echo - Conexion a Internet
-        echo - Acceso a la base de datos BDBusservice
+        echo - Acceso a la base de datos AttendanceDB
         echo.
         echo SOPORTE:
         echo Revisar la documentacion completa en el repositorio

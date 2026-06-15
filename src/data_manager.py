@@ -62,14 +62,14 @@ class DataManager:
             logger.error(f"❌ Error Login SQL: {e}")
             return False, "Error interno."
 
-    def _ejecutar_consulta(self, fecha_inicio, fecha_fin, sede="San Eugenio"):
+    def _ejecutar_consulta(self, fecha_inicio, fecha_fin, sede="Villa Central"):
         """
         Ejecuta consultas a la base de datos para obtener registros de asistencia.
 
         Args:
             fecha_inicio: Fecha de inicio del periodo a consultar
             fecha_fin: Fecha de fin del periodo a consultar
-            sede: Nombre de la sede a consultar (default: "San Eugenio")
+            sede: Nombre de la sede a consultar (default: "Villa Central")
 
         Returns:
             DataFrame con los datos de asistencia procesados
@@ -199,20 +199,20 @@ class DataManager:
         return df_final
 
     # --- MÉTODOS PÚBLICOS ---
-    def obtener_datos_fecha(self, fecha_obj, sede="San Eugenio"):
+    def obtener_datos_fecha(self, fecha_obj, sede="Villa Central"):
         """
         Obtiene datos de asistencia para una fecha específica.
 
         Args:
             fecha_obj: Fecha a consultar
-            sede: Sede a consultar (default: "San Eugenio")
+            sede: Sede a consultar (default: "Villa Central")
 
         Returns:
             DataFrame con los datos de asistencia
         """
         return self._ejecutar_consulta(fecha_obj, fecha_obj, sede)
 
-    def obtener_datos_periodo_rango(self, fecha_inicio, fecha_fin, sede="San Eugenio"):
+    def obtener_datos_periodo_rango(self, fecha_inicio, fecha_fin, sede="Villa Central"):
         """Obtiene datos de asistencia para un rango de fechas arbitrario.
 
         Args:
@@ -224,12 +224,12 @@ class DataManager:
         """
         return self._ejecutar_consulta(fecha_inicio, fecha_fin, sede)
 
-    def obtener_lista_empleados(self, sede="San Eugenio"):
+    def obtener_lista_empleados(self, sede="Villa Central"):
         """
         Obtiene lista de empleados únicos para una sede.
 
         Args:
-            sede: Sede a consultar (default: "San Eugenio")
+            sede: Sede a consultar (default: "Villa Central")
 
         Returns:
             Lista ordenada de nombres de empleados

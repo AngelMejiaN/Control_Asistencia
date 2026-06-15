@@ -9,7 +9,7 @@ faltas, tardanzas y salidas no registradas, conectado a SQL Server.
 > reports built with pandas + openpyxl. **A no-database demo mode is included:
 > run `python demo.py` to try it instantly.**
 
-![Estado de los tests](https://img.shields.io/badge/tests-36%20passing-brightgreen)
+[![Tests](https://github.com/AngelMejiaN/Control_Asistencia/actions/workflows/tests.yml/badge.svg)](https://github.com/AngelMejiaN/Control_Asistencia/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.8%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -91,8 +91,8 @@ Genera datos ficticios, calcula las métricas con el motor real y produce
 1. Clonar el repositorio e instalar dependencias:
 
    ```bash
-   git clone <url-del-repositorio>
-   cd <carpeta-del-proyecto>
+   git clone https://github.com/AngelMejiaN/Control_Asistencia.git
+   cd Control_Asistencia
    python -m venv venv && source venv/bin/activate   # Windows: venv\Scripts\activate
    pip install -r requirements.txt
    ```

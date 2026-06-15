@@ -100,5 +100,12 @@ build/
 dist/
 *.spec
 
-# Configuración local/personal de Claude Code (no compartir)
-.claude/settings.local.json
+# Configuración y notas de herramientas (no incluir en el repo público)
+.claude/
+docs/superpowers/
+
+# Salida del modo demo
+reporte_demo.xlsx
+
+# Temporales del sistema de archivos (FUSE)
+.fuse_hidden*
